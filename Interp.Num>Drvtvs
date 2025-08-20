@@ -1,0 +1,72 @@
+clear;
+close all;
+
+% Define step size and x values
+dx = 0.1; % Step size
+x = 1:dx:10; % x values from 1 to 10 with step size dx
+
+% Define the function 
+y = sin(x).^2 .* (1 - x.^2);
+
+% Calculate the first derivative
+yp = 2 * cos(x) .* sin(x) .* (1 - x.^2) - 2 * x .* sin(x).^2 - 3;
+
+% Calculate the second derivative 
+ydp = 2 * cos(2 * x) .* (1 - x.^2) - 4 * x .* sin(2 * x) - 2 * sin(x).^2 - 3;
+
+% Call the function to calculate numerical derivatives
+% ib = 2 means use quadratic interpolation at the ends
+[ierror, yp, ypp] = func_derivs(2, dx, y);
+
+% Plot
+plot(x, y, x, yp, x, ypp) % Plot the function y, its first derivative yp, and second derivative ypp
+title('f(x), f^{(1)}(x), and f^{(2)}(x)')
+xlabel('x axis') 
+ylabel('sin(x)(1-x^2) and derivatives') 
+hold on 
+
+% Plot the first derivative yp and second derivative ypp 
+plot(x, yp, 'r--', x, ydp, 'b--')
+
+% Function to calculate numerical derivatives
+function [ierr, yp, yp2] = func_derivs(ib, delx, y)
+    n = length(y); 
+    dx = 2 * delx; 
+    ierr = true; 
+    
+    % Check if there are enough points to compute derivatives
+    if n < 6
+        ierr = false; 
+        fprintf('findderivatives error, not enough points n = %g \n', n) 
+    else
+        % Compute the first derivative (central difference) excluding endpoints
+        yp(2:n-1) = (y(3:n) - y(1:n-2)) / dx;
+        
+        % Compute the second derivative (central difference) excluding endpoints
+        yp2(2:n-1) = (y(3:n) - 2 * y(2:n-1) + y(1:n-2)) / delx^2;
+        
+        % Handle boundary conditions based on ib (interpolation method)
+        if ib == 1
+            % Linear fit interpolation at the ends
+            yp(1) = 2 * yp(2) - yp(3);
+            yp(n) = 2 * yp(n-1) - yp(n-2);
+            yp2(1) = 2 * yp2(2) - yp2(3);
+            yp2(n) = 2 * yp2(n-1) - yp2(n-2);
+        elseif ib == 2
+            % Quadratic interpolation at the ends
+            yp(1) = 3 * yp(2) - 3 * yp(3) + yp(4);
+            yp(n) = 3 * yp(n-1) - 3 * yp(n-2) + yp(n-3);
+            yp2(1) = 3 * yp2(2) - 3 * yp2(3) + yp2(4);
+            yp2(n) = 3 * yp2(n-1) - 3 * yp2(n-2) + yp2(n-3);
+        elseif ib == 3
+            % Single step forward and backward derivatives at the ends
+            yp(1) = (y(2) - y(1)) / delx;
+            yp(n) = (y(n) - y(n-1)) / delx;
+            yp2(1) = (yp(2) - yp(1)) / delx;
+            yp2(n) = (yp(n) - yp(n-1)) / delx;
+        else
+            ierr = false; % Set ierr to false for unknown ib
+            fprintf('error in func_derivs, ib = %g \n', ib) 
+        end
+    end
+end
